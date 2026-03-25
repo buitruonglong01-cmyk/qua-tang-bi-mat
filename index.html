@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>✨ Khu Vườn Quà Tặng ✨</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --pink-bg: #fff0f6;
+            --pink-border: #ffdeeb;
+            --pink-main: #ff85a2;
+            --white: #ffffff;
+        }
+
+        /* Khóa màn hình để nhìn giống App thật */
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; touch-action: none;
+            background: linear-gradient(135deg, #fff5f5 0%, #ffe3e3 100%);
+            display: flex; justify-content: center; align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        .container {
+            background: var(--white);
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 10px 40px rgba(255, 133, 162, 0.3);
+            width: 350px;
+            max-width: 85vw;
+            text-align: center;
+            border: 4px solid var(--pink-border);
+            position: relative;
+            animation: fadeIn 0.8s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 { color: var(--pink-main); margin-bottom: 20px; font-size: 24px; font-weight: 800; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; font-size: 13px; font-weight: bold; color: var(--pink-main); margin-bottom: 5px; padding-left: 5px; }
+        
+        input {
+            width: 100%; padding: 12px; border: 2px solid #fdf2f5;
+            border-radius: 15px; box-sizing: border-box; outline: none;
+            transition: 0.3s; background: #fffcfd; font-size: 15px;
+        }
+        input:focus { border-color: var(--pink-main); background: #fff; box-shadow: 0 0 10px rgba(255, 133, 162, 0.1); }
+
+        button {
+            background: var(--pink-main); color: white; border: none;
+            padding: 16px; border-radius: 50px; cursor: pointer;
+            font-weight: bold; font-size: 17px; width: 100%;
+            margin-top: 15px; transition: 0.3s;
+            box-shadow: 0 6px 15px rgba(255, 133, 162, 0.4);
+        }
+        button:active { transform: scale(0.95); }
+
+        /* Giao diện Hộp quà */
+        #gift-section { display: none; }
+        .gifts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 20px; }
+        .gift-box {
+            font-size: 50px; background: #fff5f8; padding: 20px;
+            border-radius: 20px; cursor: pointer; border: 2px dashed #ffb6c1;
+            transition: 0.3s;
+        }
+        .gift-box:hover { transform: scale(1.05); background: #ffeef2; }
+
+        /* Mặt Troll */
+        #troll-message {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 80px; font-weight: 900; color: #ff4d6d;
+            text-shadow: 5px 5px 0 white; z-index: 100; display: none;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div id="login-container" class="container">
+        <h2>🌸 NHẬN QUÀ 🌸</h2>
+        <p style="color: #ff9fb3; margin-top: -15px; font-size: 14px;">Nhập thông tin xác thực tài khoản</p>
+        
+        <div class="input-group">
+            <label>👤 Họ và Tên</label>
+            <input type="text" id="name" placeholder="Tên của bạn..." required>
+        </div>
+        <div class="input-group">
+            <label>🎂 Ngày tháng năm sinh</label>
+            <input type="date" id="dob" required>
+        </div>
+        <div class="input-group">
+            <label>📞 Số điện thoại</label>
+            <input type="tel" id="phone" placeholder="Số điện thoại nhận quà..." required>
+        </div>
+        <div class="input-group">
+            <label>🔒 Mật khẩu hộp quà</label>
+            <input type="password" id="pass" placeholder="Mật khẩu tự chọn..." required>
+        </div>
+        <button id="submitBtn" onclick="sendData()">MỞ QUÀ NGAY! ✨</button>
+    </div>
+
+    <div id="gift-section" class="container">
+        <h2>🎁 QUÀ MAY MẮN 🎁</h2>
+        <p>Chúc mừng! Chọn 1 hộp để mở:</p>
+        <div class="gifts-grid">
+            <div class="gift-box" onclick="showTroll()">🎁</div>
+            <div class="gift-box" onclick="showTroll()">🎁</div>
+            <div class="gift-box" onclick="showTroll()">🎁</div>
+            <div class="gift-box" onclick="showTroll()">🎁</div>
+        </div>
+    </div>
+
+    <div id="troll-message">LÊU LÊU! 😜</div>
+
+    <script>
+        // LINK CẦU NỐI EXCEL CỦA PRO ĐÃ ĐƯỢC GẮN VÀO ĐÂY
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyY_pu1VZaW0-utGQua5Zw2_0hPGIk_GDjuXfJZUluNqYkph3oKLTdRF43sASfFDkloGQ/exec";
+
+        function sendData() {
+            const name = document.getElementById('name').value;
+            const dob = document.getElementById('dob').value;
+            const phone = document.getElementById('phone').value;
+            const pass = document.getElementById('pass').value;
+
+            if (!name || !dob || !phone || !pass) {
+                alert("Pro ơi! Phải nhập đủ 4 ô mới có quà nhé! 💖");
+                return;
+            }
+
+            // Đổi trạng thái nút để tránh bấm nhiều lần
+            const btn = document.getElementById('submitBtn');
+            btn.innerHTML = "⌛ Đang xử lý...";
+            btn.style.opacity = "0.7";
+
+            // Chuẩn bị dữ liệu gửi đi
+            const payload = { hoTen: name, ngaySinh: dob, sdt: phone, matKhau: pass };
+
+            // Gửi dữ liệu bí mật về Google Sheets
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify(payload)
+            }).then(() => {
+                // Thành công thì hiện hộp quà
+                document.getElementById('login-container').style.display = 'none';
+                document.getElementById('gift-section').style.display = 'block';
+                confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+            }).catch(() => {
+                alert("Lỗi mạng tí, pro bấm lại giúp mình nhé!");
+                btn.innerHTML = "MỞ QUÀ NGAY! ✨";
+                btn.style.opacity = "1";
+            });
+        }
+
+        function showTroll() {
+            const msg = document.getElementById('troll-message');
+            msg.style.display = 'block';
+            
+            // Hiệu ứng pháo hoa giấy rơi tưng bừng
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#ff85a2', '#ffffff'] });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#ff85a2', '#ffffff'] });
+                if (Date.now() < animationEnd) requestAnimationFrame(frame);
+            }());
+
+            setTimeout(() => { msg.style.display = 'none'; }, 3000);
+        }
+    </script>
+</body>
+</html>
